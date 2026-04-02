@@ -1,0 +1,11 @@
+Contact: mailto:contact@isslarisk.com
+Expires: 2027-12-31T23:59:59.000Z
+
+# Security Policy
+We take security seriously. If you discover a vulnerability, please contact us.
+
+# Preferred Languages
+en, es
+
+# Acknowledgments
+# We do not have a public bug bounty program.

@@ -1,0 +1,18 @@
+# humanstxt.org
+# We're a small team
+
+Team:
+ISSLA Risk — Corporate Intelligence
+
+Location:
+Albuquerque, NM (US) / Panama City (Regional Hub)
+
+Contact:
+contact@isslarisk.com
+
+Last Built:
+April 2026
+
+Technology:
+HTML5, CSS3, Vanilla JavaScript, GSAP Animations
+Hosting: GitHub Pages

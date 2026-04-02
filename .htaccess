@@ -1,84 +1,82 @@
 # ============================================================
-# ISSLA Risk — Apache Security & Performance Configuration
+# ISSLA Risk — Security & Performance Configuration
 # ============================================================
 
-# ---- Force HTTPS ----
+# ---- Force HTTPS (ALWAYS) ----
 RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# ---- Remove trailing slash from non-directories ----
+# ---- Remove trailing slash ----
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)/$ /$1 [L,R=301]
 
 # ---- Security Headers ----
 <IfModule mod_headers.c>
-
   # Prevent clickjacking
   Header always set X-Frame-Options "SAMEORIGIN"
-
+  
   # Prevent MIME type sniffing
   Header always set X-Content-Type-Options "nosniff"
-
-  # XSS Protection (legacy browsers)
+  
+  # XSS Protection (legacy)
   Header always set X-XSS-Protection "1; mode=block"
-
-  # Referrer Policy — don't leak URL to third parties
+  
+  # Referrer Policy
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-
+  
   # Permissions Policy — disable unused browser features
-  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
-
-  # HSTS — enforce HTTPS for 1 year (enable only after confirming HTTPS works)
-  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-
-  # Content Security Policy
-  # Allows: self, Google Fonts, GSAP CDN, LinkedIn (for social icon)
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://formspree.io;"
-
+  Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+  
+  # HSTS — uncomment AFTER confirming HTTPS works
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  
+  # CSP — strict but functional
+  # Note: Using hash-based trust for GSAP CDN since strict-dynamic requires nonces
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com 'sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt' 'sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://formspree.io https://docs.google.com; upgrade-insecure-requests;"
+  
+  # Remove server identification
+  Header unset Server
+  Header always unset X-Powered-By
 </IfModule>
 
-# ---- Compression (gzip) ----
+# ---- Compression ----
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json text/xml application/xml image/svg+xml
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/ld+json text/xml application/xml image/svg+xml font/woff2
 </IfModule>
 
 # ---- Browser Caching ----
 <IfModule mod_expires.c>
   ExpiresActive On
-
-  # HTML — short cache (content changes)
-  ExpiresByType text/html                   "access plus 1 hour"
-
-  # CSS and JavaScript — 1 month
-  ExpiresByType text/css                    "access plus 1 month"
-  ExpiresByType application/javascript      "access plus 1 month"
-
-  # Images — 6 months
-  ExpiresByType image/png                   "access plus 6 months"
-  ExpiresByType image/jpeg                  "access plus 6 months"
-  ExpiresByType image/webp                  "access plus 6 months"
-  ExpiresByType image/svg+xml               "access plus 6 months"
-  ExpiresByType image/x-icon               "access plus 1 year"
-
-  # Fonts — 1 year
-  ExpiresByType font/woff2                  "access plus 1 year"
-  ExpiresByType font/woff                   "access plus 1 year"
-
-  # XML/JSON
-  ExpiresByType application/json            "access plus 1 hour"
-  ExpiresByType application/xml             "access plus 1 hour"
-  ExpiresByType text/xml                    "access plus 1 hour"
+  ExpiresByType text/html "access plus 1 hour"
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType application/ld+json "access plus 1 hour"
+  ExpiresByType image/png "access plus 6 months"
+  ExpiresByType image/jpeg "access plus 6 months"
+  ExpiresByType image/webp "access plus 6 months"
+  ExpiresByType image/svg+xml "access plus 6 months"
+  ExpiresByType image/x-icon "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
 </IfModule>
 
-# ---- Custom Error Pages ----
-ErrorDocument 404 /index.html
-
-# ---- Block access to sensitive files ----
-<FilesMatch "(^\.htaccess|\.git|\.env|composer\.(json|lock)|package(-lock)?\.json)$">
+# ---- Block Sensitive Files ----
+<FilesMatch "^\.(htaccess|htpasswd|git|env|config|bak|ini|log|sh|sql|db|sqlite|yml|yaml)">
   Order allow,deny
   Deny from all
 </FilesMatch>
 
-# ---- Disable directory listing ----
+# ---- Disable Directory Listing ----
 Options -Indexes
+
+# ---- Custom Error Pages ----
+ErrorDocument 404 /index.html
+ErrorDocument 403 /index.html
+
+# ---- MIME Types (secure) ----
+<IfModule mod_mime.c>
+  AddType application/ld+json .json
+  AddType text/css .css
+  AddType application/javascript .js
+</IfModule>

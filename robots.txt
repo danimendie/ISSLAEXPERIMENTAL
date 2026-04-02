@@ -4,6 +4,16 @@ Allow: /
 # Sitemap location
 Sitemap: https://www.isslarisk.com/sitemap.xml
 
-# Disallow access to any development or admin paths (none currently, but defensive)
-Disallow: /admin/
+# Host
+Host: https://www.isslarisk.com
+
+# Crawl delay for polite bots
+Crawl-delay: 1
+
+# Disallow development/internal paths
+Disallow: /api/
+Disallow: /internal/
+Disallow: /*.json$
 Disallow: /.git/
+Disallow: /patch_
+Disallow: /index_v
