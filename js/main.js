@@ -321,4 +321,132 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
+  // ---- Map Country Selection ----
+  function initMapCountrySelection() {
+    var countryName = document.getElementById('map-country-name');
+    var regionType = document.getElementById('map-region-type');
+    var countryDesc = document.getElementById('map-country-desc');
+    var infoServices = document.getElementById('map-info-services');
+
+    // Country data with translations
+    var countryData = {
+      'all': {
+        name: { en: 'All Regions', es: 'Todas las Regiones' },
+        region: { en: 'Coverage Area', es: 'Área de Cobertura' },
+        desc: { en: 'Full coverage across LATAM. Specialist depth in the jurisdictions where opacity, political risk, and offshore complexity are highest.', es: 'Cobertura completa en LATAM. Profundidad especializada en las jurisdicciones donde la opacidad, el riesgo político y la complejidad offshore son más altos.' },
+        services: ['OSINT', 'HUMINT', 'SOCMIN']
+      },
+      'mx': {
+        name: { en: 'Mexico', es: 'México' },
+        region: { en: 'North America Hub', es: 'Centro América del Norte' },
+        desc: { en: 'Extensive OSINT and HUMINT coverage across major metropolitan areas. Strong networks in Mexico City, Monterrey, and Guadalajara for corporate due diligence and background investigations.', es: 'Cobertura extensiva de OSINT y HUMINT en las principales áreas metropolitanas. Fuertes redes en Ciudad de México, Monterrey y Guadalajara para due diligence corporativo e investigaciones de antecedentes.' },
+        services: ['OSINT', 'HUMINT', 'SOCMIN']
+      },
+      'co': {
+        name: { en: 'Colombia', es: 'Colombia' },
+        region: { en: 'Andean Hub', es: 'Centro Andino' },
+        desc: { en: 'Primary regional hub with deep source networks in Bogotá, Medellín, and Cali. Specializes in political exposure analysis, offshore structure investigation, and PEP identification.', es: 'Centro regional principal con redes de fuentes profundas en Bogotá, Medellín y Cali. Especializado en análisis de exposición política, investigación de estructuras offshore e identificación de PEP.' },
+        services: ['OSINT', 'HUMINT', 'SOCMIN']
+      },
+      'br': {
+        name: { en: 'Brazil', es: 'Brasil' },
+        region: { en: 'Southern Cone Powerhouse', es: 'Potencia del Cono Sur' },
+        desc: { en: 'Comprehensive coverage across São Paulo, Rio de Janeiro, and Brasília. Expertise in complex corporate structures, BNDES-linked entities, and political exposure mapping.', es: 'Cobertura comprehensiva en São Paulo, Río de Janeiro y Brasília. Experiencia en estructuras corporativas complejas, entidades vinculadas al BNDES y mapeo de exposición política.' },
+        services: ['OSINT', 'HUMINT', 'SOCMIN']
+      },
+      'ar': {
+        name: { en: 'Argentina', es: 'Argentina' },
+        region: { en: 'Southern Cone Key Market', es: 'Mercado Clave del Cono Sur' },
+        desc: { en: 'Strategic coverage across Buenos Aires, Córdoba, and Mendoza. Strong capabilities in financial network analysis, offshore holdings investigation, and reputational due diligence.', es: 'Cobertura estratégica en Buenos Aires, Córdoba y Mendoza. Fuertes capacidades en análisis de redes financieras, investigación de participaciones offshore y due diligence de reputación.' },
+        services: ['OSINT', 'HUMINT', 'SOCMIN']
+      },
+      'pa': {
+        name: { en: 'Panama', es: 'Panamá' },
+        region: { en: 'Regional Operations Hub', es: 'Centro de Operaciones Regionales' },
+        desc: { en: 'Our primary regional hub with the deepest source network. Specializes in offshore structures, bearer shares, and complex corporate vehicles common in Panamanian jurisdictions.', es: 'Nuestro centro regional principal con la red de fuentes más profunda. Especializado en estructuras offshore, acciones al portador y vehículos corporativos complejos comunes en jurisdicciones panameñas.' },
+        services: ['OSINT', 'HUMINT', 'SOCMIN']
+      },
+      'caribbean': {
+        name: { en: 'Caribbean Offshore', es: 'Offshore del Caribe' },
+        region: { en: 'Offshore Finance Centers', es: 'Centros Financieros Offshore' },
+        desc: { en: 'Coverage across BVI, Cayman, Bahamas, and other key offshore jurisdictions. Expertise in beneficial ownership verification and interconnected corporate structures.', es: 'Cobertura en BVI, Cayman, Bahamas y otras jurisdicciones offshore clave. Experiencia en verificación de beneficiarios finales y estructuras corporativas interconectadas.' },
+        services: ['OSINT', 'SOCMIN']
+      }
+    };
+
+    function selectCountry(countryId) {
+      // Update active button in sidebar
+      document.querySelectorAll('.map-country-btn').forEach(function(btn) {
+        btn.classList.toggle('active', btn.dataset.country === countryId);
+      });
+
+      // Update SVG country highlighting
+      document.querySelectorAll('.country-path').forEach(function(path) {
+        var isSelected = path.dataset.country === countryId;
+        var isAll = countryId === 'all';
+
+        if (isAll) {
+          path.style.opacity = '1';
+          path.style.strokeWidth = path.dataset.originalStrokeWidth || '2';
+        } else {
+          path.style.opacity = isSelected ? '1' : '0.3';
+          path.style.strokeWidth = isSelected ? '3' : (path.dataset.originalStrokeWidth || '2');
+        }
+      });
+
+      // Update info panel
+      var data = countryData[countryId] || countryData['all'];
+      var lang = document.documentElement.lang || 'en';
+
+      if (countryName) countryName.textContent = data.name[lang] || data.name.en;
+      if (regionType) regionType.textContent = data.region[lang] || data.region.en;
+      if (countryDesc) countryDesc.textContent = data.desc[lang] || data.desc.en;
+
+      if (infoServices) {
+        infoServices.innerHTML = data.services.map(function(s) {
+          return '<span class="service-tag">' + s + '</span>';
+        }).join('');
+      }
+    }
+
+    // Store original stroke widths and add event listeners
+    document.querySelectorAll('.country-path').forEach(function(path) {
+      path.dataset.originalStrokeWidth = path.getAttribute('stroke-width') || '2';
+      path.style.cursor = 'pointer';
+
+      path.addEventListener('click', function() {
+        selectCountry(path.dataset.country);
+      });
+
+      path.addEventListener('mouseenter', function() {
+        if (path.style.opacity !== '0.3' || document.querySelector('.map-country-btn.active')?.dataset.country === 'all') {
+          path.style.opacity = '1';
+          path.style.strokeWidth = '3';
+        }
+      });
+
+      path.addEventListener('mouseleave', function() {
+        var activeBtn = document.querySelector('.map-country-btn.active');
+        var countryId = activeBtn ? activeBtn.dataset.country : 'all';
+        if (path.dataset.country !== countryId && countryId !== 'all') {
+          path.style.opacity = '0.3';
+          path.style.strokeWidth = path.dataset.originalStrokeWidth || '2';
+        }
+      });
+    });
+
+    // Sidebar button handlers
+    document.querySelectorAll('.map-country-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        selectCountry(btn.dataset.country);
+      });
+    });
+
+    // Initialize with "all" selected
+    selectCountry('all');
+  }
+
+  // Initialize map country selection
+  initMapCountrySelection();
+
 });
